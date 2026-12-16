@@ -98,19 +98,14 @@ services:
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - no_proxy=127.0.0.1,localhost
-    # user: "0:0" is DELIBERATE for
-    # the start wrapper only: the
-    # wrapper must seed
-    # config.toml and sample.gpkg
-    # and chown the TOS data
-    # folder to the nobody user
-    # (which a root-owned folder
-    # would make unwritable), then
-    # drops privileges with su to
-    # that unprivileged user
-    # (uid/gid 65534) for Tegola
-    # itself. The upstream image
-    # has no USER of its own.
+    # user: "65534:65534" (nobody):
+    # the wrapper now runs as nobody
+    # directly, seeds config.toml and
+    # sample.gpkg in the TOS data
+    # folder as nobody, and Tegola
+    # itself runs as nobody. The
+    # upstream image has no USER of
+    # its own.
     # Third-party API disclosure:
     # with the seeded
     # configuration the server
@@ -122,7 +117,7 @@ services:
     # server). If you edit
     # config.toml to configure a
     # PostGIS or SAP HANA Spatial
-    # provider, an S3, Azure Blob
+    # provider, an S3, Azure Blob, GCS
     # or Redis tile cache, or a
     # remote http(s) config URL,
     # the server will connect to
@@ -134,7 +129,7 @@ services:
     # No analytics or telemetry.
     # This is disclosed in the
     # .lang in all 26 languages.
-    user: "0:0"
+    user: "65534:65534"
     entrypoint:
       - /bin/sh
       - -c
@@ -345,9 +340,8 @@ services:
         AAAARUAAAAAAAIBGQAAAAAAAAE1AU2FtcGxlIE5vcnRoLUVhc3Q=
         EOF
         fi
-        chown -R 65534:65534 /data
         export HOME=/tmp
-        exec su nobody -s /bin/sh -c 'exec /opt/tegola --config /data/config.toml serve'
+        exec /opt/tegola --config /data/config.toml serve
     # Healthcheck requests the
     # capabilities endpoint with
     # the image's own busybox wget
